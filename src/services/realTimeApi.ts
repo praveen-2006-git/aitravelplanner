@@ -1,9 +1,14 @@
-import { UserPreferences, TravelPlan } from '../types';
+// praveen-2006-git/aitravelplanner/aitravelplanner-b98d9e02ea68836d62d47469d86bbd9552ec8502/src/services/realTimeApi.ts
+
+import { UserPreferences, TravelPlan, WeatherData, Hotel, Activity, Event, CountryDetails } from '../types';
 import { WeatherAPI } from './weatherApi';
 import { HotelsAPI } from './hotelsApi';
 import { ActivitiesAPI } from './activitiesApi';
 import { EventsAPI } from './eventsApi';
 import { FlightsAPI } from './flightsApi';
+import { ItineraryService } from './itineraryService';
+import { CountryAPI } from './countryApi';
+import { AppContent } from '../data/appContent'; // NEW IMPORT
 
 export class RealTimeTravelAPI {
   static async createTravelPlan(preferences: UserPreferences): Promise<TravelPlan> {
@@ -11,20 +16,30 @@ export class RealTimeTravelAPI {
       console.log('Fetching real-time travel data for:', preferences.destination);
       
       // Execute all API calls in parallel for better performance
-      const [weather, flights, hotels, activities, events] = await Promise.allSettled([
+      const [weather, flights, hotels, activities, events, countryDetailsPromise] = await Promise.allSettled([
         WeatherAPI.getWeatherData(preferences.destination),
         FlightsAPI.searchFlights(preferences),
         HotelsAPI.searchHotels(preferences),
         ActivitiesAPI.getActivities(preferences),
         EventsAPI.getEvents(preferences),
+        CountryAPI.getCountryDetails(preferences.destination),
       ]);
 
       // Extract successful results or use fallbacks
-      const weatherData = weather.status === 'fulfilled' ? weather.value : this.getFallbackWeather();
+      const weatherData: WeatherData = weather.status === 'fulfilled' ? weather.value : this.getFallbackWeather();
       const flightsData = flights.status === 'fulfilled' ? flights.value : [];
-      const hotelsData = hotels.status === 'fulfilled' ? hotels.value : [];
-      const activitiesData = activities.status === 'fulfilled' ? activities.value : [];
-      const eventsData = events.status === 'fulfilled' ? events.value : [];
+      const hotelsData: Hotel[] = hotels.status === 'fulfilled' ? hotels.value : [];
+      const activitiesData: Activity[] = activities.status === 'fulfilled' ? activities.value : [];
+      const eventsData: Event[] = events.status === 'fulfilled' ? events.value : [];
+      const countryDetails: CountryDetails = countryDetailsPromise.status === 'fulfilled' ? countryDetailsPromise.value : this.getFallbackCountryDetails(preferences.destination);
+
+      // Generate the full daily itinerary
+      const itinerary = ItineraryService.generateDailyItinerary(
+        preferences,
+        weatherData,
+        activitiesData,
+        eventsData
+      );
 
       const recommendations = this.generateSmartRecommendations(
         preferences,
@@ -42,6 +57,8 @@ export class RealTimeTravelAPI {
         hotels: hotelsData,
         activities: activitiesData,
         events: eventsData,
+        itinerary,
+        countryDetails,
         recommendations,
       };
     } catch (error) {
@@ -52,71 +69,72 @@ export class RealTimeTravelAPI {
 
   private static generateSmartRecommendations(
     preferences: UserPreferences,
-    weather: any,
-    hotels: any[],
-    activities: any[],
-    events: any[]
+    weather: WeatherData,
+    hotels: Hotel[],
+    activities: Activity[],
+    events: Event[]
   ) {
     let score = 70; // Base score
     const reasons: string[] = [];
     const tips: string[] = [];
 
-    // Weather-based scoring
+    // --- Weather-based scoring and tips (NOW DYNAMIC) ---
     if (weather.current.temperature >= 15 && weather.current.temperature <= 25) {
       score += 10;
       reasons.push('Perfect weather conditions for outdoor activities');
     } else if (weather.current.temperature < 10) {
-      tips.push('Pack warm clothing for cooler temperatures');
+      tips.push(AppContent.recommendationTips.weather.cold);
     } else if (weather.current.temperature > 30) {
-      tips.push('Stay hydrated and seek shade during peak hours');
+      tips.push(AppContent.recommendationTips.weather.hot);
     }
 
-    // Budget optimization
+    // --- Hotel/Budget optimization ---
     const affordableHotels = hotels.filter(h => h.price <= preferences.budget);
     if (affordableHotels.length > 0) {
       score += 15;
       reasons.push(`${affordableHotels.length} hotels found within your budget`);
     }
 
-    // Activity matching
+    // --- Activity matching ---
     if (activities.length > 0) {
       score += 10;
       reasons.push('Activities perfectly match your interests');
     }
 
-    // Events availability
+    // --- Events availability ---
     if (events.length > 0) {
       score += 5;
       reasons.push('Special events happening during your visit');
     }
 
-    // Budget-specific tips
+    // --- Budget-specific tips (NOW DYNAMIC) ---
     if (preferences.budget < 150) {
-      tips.push('Look for free walking tours and museum discount days');
-      tips.push('Consider public transportation for cost savings');
+      tips.push(...AppContent.recommendationTips.budget.low);
     } else if (preferences.budget > 300) {
-      tips.push('Premium experiences and fine dining options available');
+      tips.push(...AppContent.recommendationTips.budget.high);
     }
 
-    // Weather-specific tips
-    const rainDays = weather.forecast.filter((day: any) => day.precipitation > 30).length;
+    // --- Weather-specific tips (Rain Check) ---
+    const rainDays = weather.forecast.filter((day) => day.precipitation > 30).length;
     if (rainDays > 0) {
-      tips.push('Pack an umbrella - rain expected on some days');
+      tips.push(AppContent.recommendationTips.weather.rain);
     }
 
-    // General travel tips
-    tips.push('Book accommodations early for better rates');
-    tips.push('Check local customs and tipping practices');
-    tips.push('Download offline maps before traveling');
+    // --- General travel tips (NOW DYNAMIC) ---
+    tips.push(...AppContent.recommendationTips.general);
+
+    // Filter out duplicates and limit array length
+    const uniqueTips = Array.from(new Set(tips)).slice(0, 5);
+    const uniqueReasons = Array.from(new Set(reasons)).slice(0, 4);
 
     return {
       score: Math.min(100, Math.max(60, score)),
-      reasons: reasons.slice(0, 4),
-      tips: tips.slice(0, 5),
+      reasons: uniqueReasons,
+      tips: uniqueTips,
     };
   }
 
-  private static getFallbackWeather() {
+  private static getFallbackWeather(): WeatherData {
     return {
       current: {
         temperature: 22,
@@ -133,6 +151,17 @@ export class RealTimeTravelAPI {
         icon: '⛅',
         precipitation: 10,
       })),
+    };
+  }
+
+  private static getFallbackCountryDetails(destination: string): CountryDetails {
+    return {
+      name: destination,
+      flagEmoji: '🌐',
+      capital: 'Unknown',
+      currencyCode: 'USD',
+      currencyName: 'US Dollar',
+      timezone: 'GMT+0',
     };
   }
 }

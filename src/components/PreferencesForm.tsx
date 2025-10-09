@@ -1,19 +1,18 @@
+// praveen-2006-git/aitravelplanner/aitravelplanner-b98d9e02ea68836d62d47469d86bbd9552ec8502/src/components/PreferencesForm.tsx
+
 import React, { useState } from 'react';
 import { Calendar, MapPin, DollarSign, Users, Heart, Building2 } from 'lucide-react';
 import { UserPreferences } from '../types';
+import { AppContent } from '../data/appContent'; // NEW IMPORT
 
 interface PreferencesFormProps {
   onSubmit: (preferences: UserPreferences) => void;
   loading: boolean;
 }
 
-const INTERESTS_OPTIONS = [
-  'Culture', 'Food & Drink', 'Entertainment', 'Outdoor', 'Shopping', 'Nightlife', 'Museums', 'Nature'
-];
-
-const ACCOMMODATION_TYPES = [
-  'Hotel', 'Apartment', 'Hostel', 'Resort', 'B&B', 'Villa'
-];
+// NOW DYNAMICALLY LOADED
+const INTERESTS_OPTIONS = AppContent.preferences.interests;
+const ACCOMMODATION_TYPES = AppContent.preferences.accommodationTypes;
 
 export const PreferencesForm: React.FC<PreferencesFormProps> = ({ onSubmit, loading }) => {
   const [currentStep, setCurrentStep] = useState(1);

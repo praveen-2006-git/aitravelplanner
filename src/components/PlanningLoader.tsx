@@ -1,49 +1,34 @@
-import React, { useEffect, useState } from 'react';
+// praveen-2006-git/aitravelplanner/aitravelplanner-b98d9e02ea68836d62d47469d86bbd9552ec8502/src/components/PlanningLoader.tsx
+
+import React, { useState, useEffect } from 'react';
 import { Plane, Map, Calendar, Star, Clock } from 'lucide-react';
 
-interface PlanningLoaderProps {
-  onComplete: () => void;
-}
-
-export default function PlanningLoader({ onComplete }: PlanningLoaderProps) {
+export default function PlanningLoader() {
   const [currentStep, setCurrentStep] = useState(0);
-  const [progress, setProgress] = useState(0);
 
   const steps = [
-    { icon: Map, text: 'Analyzing destination data...', duration: 1500 },
-    { icon: Plane, text: 'Finding best flight options...', duration: 2000 },
-    { icon: Star, text: 'Curating personalized experiences...', duration: 1800 },
-    { icon: Calendar, text: 'Optimizing your itinerary...', duration: 1600 },
-    { icon: Clock, text: 'Finalizing travel plan...', duration: 1000 }
+    { icon: Map, text: 'Analyzing destination data...' },
+    { icon: Plane, text: 'Finding best flight options...' },
+    { icon: Star, text: 'Curating personalized experiences...' },
+    { icon: Calendar, text: 'Optimizing your itinerary...' },
+    { icon: Clock, text: 'Finalizing travel plan...' }
   ];
 
+  // Logic to simulate continuous visual progress while the actual API call is running
   useEffect(() => {
-    const totalDuration = steps.reduce((sum, step) => sum + step.duration, 0);
-    let elapsed = 0;
+    let stepIndex = 0;
+    
+    // Simulate progress loop
+    const stepInterval = setInterval(() => {
+        stepIndex = (stepIndex + 1) % steps.length;
+        setCurrentStep(stepIndex);
+    }, 2000); // Change step every 2 seconds
 
-    const interval = setInterval(() => {
-      elapsed += 50;
-      const newProgress = (elapsed / totalDuration) * 100;
-      setProgress(Math.min(newProgress, 100));
+    return () => clearInterval(stepInterval);
+  }, []); // Only run once on mount
 
-      // Update current step
-      let cumulativeDuration = 0;
-      for (let i = 0; i < steps.length; i++) {
-        cumulativeDuration += steps[i].duration;
-        if (elapsed <= cumulativeDuration) {
-          setCurrentStep(i);
-          break;
-        }
-      }
-
-      if (elapsed >= totalDuration) {
-        clearInterval(interval);
-        setTimeout(onComplete, 500);
-      }
-    }, 50);
-
-    return () => clearInterval(interval);
-  }, [onComplete]);
+  // Simple progress bar simulation based on step index (visual only)
+  const progress = ((currentStep + 1) / steps.length) * 100;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
@@ -68,7 +53,7 @@ export default function PlanningLoader({ onComplete }: PlanningLoaderProps) {
             </p>
           </div>
 
-          {/* Progress Bar */}
+          {/* Progress Bar - Simulating loading */}
           <div className="w-full bg-gray-200 rounded-full h-2 mb-6">
             <div
               className="bg-blue-600 h-2 rounded-full transition-all duration-300 ease-out"
@@ -89,7 +74,7 @@ export default function PlanningLoader({ onComplete }: PlanningLoaderProps) {
           </div>
 
           <div className="mt-6 text-sm text-gray-500">
-            {Math.round(progress)}% Complete
+            {Math.round(progress * 0.9)}% Complete (Real-time data fetch in progress)
           </div>
         </div>
       </div>

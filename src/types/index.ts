@@ -1,3 +1,5 @@
+// praveen-2006-git/aitravelplanner/aitravelplanner-b98d9e02ea68836d62d47469d86bbd9552ec8502/src/types/index.ts
+
 export interface UserPreferences {
   destination: string;
   budget: number;
@@ -72,6 +74,23 @@ export interface Event {
   image: string;
 }
 
+// NEW: Country Details structure
+export interface CountryDetails {
+  name: string;
+  flagEmoji: string;
+  capital: string;
+  currencyCode: string;
+  currencyName: string;
+  timezone: string;
+}
+
+export interface ItineraryDay {
+  date: string;
+  activities: Activity[];
+  weather: WeatherData['forecast'][0];
+  totalCost: number;
+}
+
 export interface TravelPlan {
   id: string;
   preferences: UserPreferences;
@@ -80,6 +99,11 @@ export interface TravelPlan {
   hotels: Hotel[];
   activities: Activity[];
   events: Event[];
+  itinerary: ItineraryDay[];
+  
+  // NEW: Country Details
+  countryDetails: CountryDetails;
+  
   recommendations: {
     score: number;
     reasons: string[];

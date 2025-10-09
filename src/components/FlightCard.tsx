@@ -1,6 +1,9 @@
+// praveen-2006-git/aitravelplanner/aitravelplanner-b98d9e02ea68836d62d47469d86bbd9552ec8502/src/components/FlightCard.tsx
+
 import React from 'react';
 import { Plane, Clock, DollarSign } from 'lucide-react';
 import { Flight } from '../types';
+import { AppContent } from '../data/appContent'; // NEW IMPORT
 
 interface FlightCardProps {
   flights: Flight[];
@@ -78,7 +81,7 @@ export const FlightCard: React.FC<FlightCardProps> = ({ flights }) => {
 
       <div className="mt-4 p-3 bg-blue-50 rounded-lg">
         <p className="text-sm text-blue-800">
-          <strong>Booking Tip:</strong> Prices include taxes and fees. Book within 24 hours to secure these rates.
+          <strong>Booking Tip:</strong> {AppContent.cardTips.flights.tip.split(':').slice(1).join(':').trim()}
         </p>
       </div>
     </div>

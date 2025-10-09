@@ -1,6 +1,9 @@
+// praveen-2006-git/aitravelplanner/aitravelplanner-b98d9e02ea68836d62d47469d86bbd9552ec8502/src/components/WeatherCard.tsx
+
 import React from 'react';
 import { CloudRain, Sun, Wind, Droplets } from 'lucide-react';
 import { WeatherData } from '../types';
+import { AppContent } from '../data/appContent'; // NEW IMPORT
 
 interface WeatherCardProps {
   weather: WeatherData;
@@ -70,7 +73,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({ weather, destination }
       {/* Weather Tips */}
       <div className="mt-4 p-3 bg-yellow-50 rounded-lg">
         <p className="text-sm text-yellow-800">
-          <strong>Travel Tip:</strong> Pack layers for changing temperatures and consider bringing a light rain jacket.
+          <strong>Travel Tip:</strong> {AppContent.cardTips.weather.tip.split(':').slice(1).join(':').trim()}
         </p>
       </div>
     </div>
